@@ -1,0 +1,17 @@
+# Logs & temp
+*.log
+.playwright-mcp/
+
+# Dependencies & build
+node_modules/
+dist/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env
+.env
+.env.*
