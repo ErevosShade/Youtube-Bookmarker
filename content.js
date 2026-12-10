@@ -162,8 +162,23 @@ function setupTimelineHoverPin() {
   progressBar.appendChild(pin);
 
   let hoveredTime = 0;
+  let isScrubbing = false;
+
+  progressBar.addEventListener('mousedown', (e) => {
+    if (e.target === pin || pin.contains(e.target)) return;
+    isScrubbing = true;
+    pin.style.display = 'none';
+  });
+
+  window.addEventListener('mouseup', () => {
+    isScrubbing = false;
+  });
 
   progressBar.addEventListener('mousemove', (e) => {
+    if (isScrubbing || e.buttons !== 0) {
+      pin.style.display = 'none';
+      return;
+    }
     const video = findVideoElement();
     if (!video || !video.duration || Number.isNaN(video.duration)) {
       pin.style.display = 'none';
@@ -179,6 +194,16 @@ function setupTimelineHoverPin() {
 
   progressBar.addEventListener('mouseleave', () => {
     pin.style.display = 'none';
+  });
+
+  pin.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+  });
+
+  pin.addEventListener('mouseup', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
   });
 
   pin.addEventListener('click', (e) => {
