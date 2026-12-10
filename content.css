@@ -9,8 +9,8 @@
 
 .clipmark-marker {
   position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: 0;
+  transform: translate(-50%, -120%);
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -23,7 +23,7 @@
 }
 
 .clipmark-marker:hover {
-  transform: translate(-50%, -50%) scale(1.4);
+  transform: translate(-50%, -120%) scale(1.35);
   background: #ff5252;
   z-index: 46;
 }

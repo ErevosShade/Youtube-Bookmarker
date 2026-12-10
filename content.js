@@ -328,7 +328,6 @@ function syncPlayerUI() {
   injectPlayerButton();
   injectTimebarPlusButton();
   setupTimelineHoverPin();
-  injectSideFab();
   renderTimelineMarkers();
 }
 
