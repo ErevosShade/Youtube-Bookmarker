@@ -45,11 +45,11 @@ function showToast(text) {
   toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 1800);
 }
 
-function quickBookmarkCurrent() {
+function quickBookmarkAt(timeSeconds) {
   const info = getVideoInfo();
   if (!info.videoId) return;
 
-  const time = info.currentTime ?? 0;
+  const time = Math.max(0, Math.floor(timeSeconds ?? info.currentTime ?? 0));
   chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
@@ -64,6 +64,10 @@ function quickBookmarkCurrent() {
       showToast(`Marked ${formatTime(time)}`);
     });
   });
+}
+
+function quickBookmarkCurrent() {
+  quickBookmarkAt(null);
 }
 
 function renderTimelineMarkers() {
@@ -133,8 +137,114 @@ function injectPlayerButton() {
   controls.prepend(btn);
 }
 
+function setupTimelineHoverPin() {
+  const progressBar = document.querySelector('.ytp-progress-bar');
+  if (!progressBar || progressBar.dataset.clipmarkHoverBound) return;
+  progressBar.dataset.clipmarkHoverBound = '1';
+
+  const pin = document.createElement('button');
+  pin.type = 'button';
+  pin.className = 'clipmark-hover-pin';
+  pin.title = 'Click to bookmark this timestamp';
+  progressBar.appendChild(pin);
+
+  let hoveredTime = 0;
+
+  progressBar.addEventListener('mousemove', (e) => {
+    const video = findVideoElement();
+    if (!video || !video.duration || Number.isNaN(video.duration)) {
+      pin.style.display = 'none';
+      return;
+    }
+    const rect = progressBar.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    hoveredTime = Math.floor(ratio * video.duration);
+    pin.style.left = `${ratio * 100}%`;
+    pin.textContent = `+ ${formatTime(hoveredTime)}`;
+    pin.style.display = 'inline-flex';
+  });
+
+  progressBar.addEventListener('mouseleave', () => {
+    pin.style.display = 'none';
+  });
+
+  pin.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    quickBookmarkAt(hoveredTime);
+  });
+}
+
+function injectSideFab() {
+  const player = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
+  if (!player) return;
+
+  let fab = player.querySelector('.clipmark-side-fab');
+  if (!fab) {
+    fab = document.createElement('button');
+    fab.type = 'button';
+    fab.className = 'clipmark-side-fab';
+    fab.title = 'ClipMark: Save current timestamp (Alt+B)';
+    fab.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span class="clipmark-side-fab-time">0:00</span>
+    `;
+    fab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      quickBookmarkCurrent();
+    });
+    player.appendChild(fab);
+  }
+
+  const video = findVideoElement();
+  const timeEl = fab.querySelector('.clipmark-side-fab-time');
+  if (timeEl && video && !Number.isNaN(video.currentTime)) {
+    timeEl.textContent = formatTime(Math.floor(video.currentTime));
+  }
+}
+
+function jumpAdjacentBookmark(direction) {
+  const info = getVideoInfo();
+  const video = findVideoElement();
+  if (!info.videoId || !video) return;
+
+  chrome.storage.local.get(['bookmarks'], (res) => {
+    const list = ((res.bookmarks && res.bookmarks[info.videoId]) || [])
+      .map((b) => b.time)
+      .sort((a, b) => a - b);
+    if (!list.length) return;
+
+    const now = video.currentTime;
+    let target = null;
+    if (direction < 0) {
+      const prev = list.filter((t) => t < now - 1.5);
+      target = prev.length ? prev[prev.length - 1] : list[0];
+    } else {
+      const next = list.find((t) => t > now + 0.5);
+      target = next !== undefined ? next : list[list.length - 1];
+    }
+    video.currentTime = target;
+    showToast(`Jumped to ${formatTime(target)}`);
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+    jumpAdjacentBookmark(e.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
+
 function syncPlayerUI() {
   injectPlayerButton();
+  setupTimelineHoverPin();
+  injectSideFab();
   renderTimelineMarkers();
 }
 
