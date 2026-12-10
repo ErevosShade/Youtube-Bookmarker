@@ -16,7 +16,17 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["content.js"],
+      "css": ["content.css"],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "commands": {
+    "quick-bookmark": {
+      "suggested_key": {
+        "default": "Alt+B",
+        "mac": "Alt+B"
+      },
+      "description": "Quick-bookmark current YouTube timestamp"
+    }
+  }
 }

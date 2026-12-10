@@ -1,0 +1,8 @@
+[   70830ms] [WARNING] Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://www.youtube.com') does not match the recipient window's origin ('https://www.google.com'). @ https://www.youtube.com/s/player/b6fad11a/www-widgetapi.vflset/www-widgetapi.js:164
+[   71425ms] [WARNING] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127 @ :1
+[   72300ms] [WARNING] The `position-visibility: anchors-visible` value has been deprecated. Please use the singular `anchor-visible` instead. See https://chromestatus.com/feature/5136123851571200 for more information. @ https://www.youtube.com/:21
+[   72459ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3D%252Fsignin_passive%26feature%3Dpassive&hl=en:1
+[   72851ms] [INFO] LegacyDataMixin will be applied to all legacy elements.
+Set `_legacyUndefinedCheck: true` on element class to enable. @ https://www.youtube.com/s/_/ytmainappweb/_/js/k=ytmainappweb.base_module_set.en_US.Ef6H12dV0Dg.2021.O/am=AAAAAAAEAACAAEgJ/d=1/exm=base/ed=1/br=1/rs=AGKMywFCMFCLkGC6w22DKC7QU1dtAUIyHw/m=late,app:984
+[   73166ms] [INFO] Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner. @ https://www.youtube.com/:1
+[   73359ms] [WARNING] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127 @ :1

@@ -76,11 +76,21 @@
     </main>
 
     <main id="view-all" class="view hidden">
+      <input
+        id="search-videos"
+        type="search"
+        class="label-input"
+        placeholder="Search saved videos…"
+        autocomplete="off"
+      />
       <div class="section-header">
         <span class="section-title">
           Saved Videos <span id="video-count" class="count-badge">0</span>
         </span>
-        <button id="clear-all-videos-btn" class="ghost-btn danger" disabled>Clear All</button>
+        <div class="section-actions">
+          <button id="export-btn" class="ghost-btn" title="Export all bookmarks as JSON" disabled>Export</button>
+          <button id="clear-all-videos-btn" class="ghost-btn danger" disabled>Clear All</button>
+        </div>
       </div>
       <ul id="videos-list" class="bookmarks-list" aria-live="polite"></ul>
     </main>

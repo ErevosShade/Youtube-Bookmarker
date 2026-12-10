@@ -17,6 +17,8 @@ const clearBtn = document.getElementById('clear-btn');
 const bookmarksList = document.getElementById('bookmarks-list');
 
 const videoCountEl = document.getElementById('video-count');
+const searchVideosInput = document.getElementById('search-videos');
+const exportBtn = document.getElementById('export-btn');
 const clearAllVideosBtn = document.getElementById('clear-all-videos-btn');
 const videosList = document.getElementById('videos-list');
 
@@ -318,19 +320,29 @@ function jumpToTime(time) {
 }
 
 function loadAllVideos() {
+  const query = (searchVideosInput.value || '').trim().toLowerCase();
   chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
-    const entries = Object.entries(all).filter(([, list]) => Array.isArray(list) && list.length > 0);
+    const allEntries = Object.entries(all).filter(([, list]) => Array.isArray(list) && list.length > 0);
+    const entries = query
+      ? allEntries.filter(([videoId]) => {
+          const title = ((meta[videoId] && meta[videoId].title) || videoId).toLowerCase();
+          return title.includes(query);
+        })
+      : allEntries;
 
     videoCountEl.textContent = String(entries.length);
-    clearAllVideosBtn.disabled = entries.length === 0;
+    exportBtn.disabled = allEntries.length === 0;
+    clearAllVideosBtn.disabled = allEntries.length === 0;
     videosList.innerHTML = '';
 
     if (!entries.length) {
       const empty = document.createElement('li');
       empty.className = 'empty-state';
-      empty.innerHTML = '<strong>No saved videos</strong>Bookmarks you create on YouTube will be listed here.';
+      empty.innerHTML = query
+        ? '<strong>No matching videos</strong>Try a different search term.'
+        : '<strong>No saved videos</strong>Bookmarks you create on YouTube will be listed here.';
       videosList.appendChild(empty);
       return;
     }
@@ -385,12 +397,31 @@ function handleClearAllVideos() {
   });
 }
 
+function exportAllBookmarks() {
+  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      bookmarks: res.bookmarks || {},
+      videoMeta: res.videoMeta || {},
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'clipmark-bookmarks.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
 tabCurrent.addEventListener('click', () => setTab('current'));
 tabAll.addEventListener('click', () => setTab('all'));
 refreshBtn.addEventListener('click', () => requestVideoInfo(true));
 saveForm.addEventListener('submit', saveBookmark);
 copyBtn.addEventListener('click', copyChapters);
 clearBtn.addEventListener('click', handleClearCurrent);
+searchVideosInput.addEventListener('input', loadAllVideos);
+exportBtn.addEventListener('click', exportAllBookmarks);
 clearAllVideosBtn.addEventListener('click', handleClearAllVideos);
 
 chrome.runtime.onMessage.addListener((msg) => {
