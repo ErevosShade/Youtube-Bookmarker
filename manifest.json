@@ -8,7 +8,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
+  "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": ["https://www.youtube.com/*", "https://youtube.com/*"],
   "background": { "service_worker": "service_worker.js" },
   "action": { "default_popup": "popup.html", "default_title": "ClipMark" },

@@ -1,3 +1,15 @@
+function dbGet(keys, cb) {
+  chrome.runtime.sendMessage({ type: 'DB_GET', keys }, (resp) => {
+    cb((resp && resp.success && resp.data) || {});
+  });
+}
+
+function dbSet(entries, cb) {
+  chrome.runtime.sendMessage({ type: 'DB_SET', entries }, () => {
+    if (cb) cb();
+  });
+}
+
 function findVideoElement() {
   return document.querySelector('video');
 }
@@ -50,7 +62,7 @@ function quickBookmarkAt(timeSeconds, customLabel = '') {
   if (!info.videoId) return;
 
   const time = Math.max(0, Math.floor(timeSeconds ?? info.currentTime ?? 0));
-  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+  dbGet(['bookmarks', 'videoMeta'], (res) => {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
     const arr = all[info.videoId] || [];
@@ -60,7 +72,7 @@ function quickBookmarkAt(timeSeconds, customLabel = '') {
       title: info.title || 'Untitled Video',
       url: info.url,
     };
-    chrome.storage.local.set({ bookmarks: all, videoMeta: meta }, () => {
+    dbSet({ bookmarks: all, videoMeta: meta }, () => {
       showToast(`Marked ${formatTime(time)}`);
     });
   });
@@ -88,7 +100,7 @@ function renderTimelineMarkers() {
     return;
   }
 
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const list = (res.bookmarks && res.bookmarks[info.videoId]) || [];
     layer.innerHTML = '';
 
@@ -212,7 +224,7 @@ function jumpAdjacentBookmark(direction) {
   const video = findVideoElement();
   if (!info.videoId || !video) return;
 
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const list = ((res.bookmarks && res.bookmarks[info.videoId]) || [])
       .map((b) => b.time)
       .sort((a, b) => a - b);
@@ -352,11 +364,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   } else if (message.type === 'QUICK_BOOKMARK') {
     quickBookmarkCurrent();
     sendResponse({ success: true });
-  }
-});
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.bookmarks) {
+  } else if (message.type === 'BOOKMARKS_UPDATED') {
     renderTimelineMarkers();
   }
 });

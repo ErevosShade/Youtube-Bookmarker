@@ -22,6 +22,18 @@ const exportBtn = document.getElementById('export-btn');
 const clearAllVideosBtn = document.getElementById('clear-all-videos-btn');
 const videosList = document.getElementById('videos-list');
 
+function dbGet(keys, cb) {
+  chrome.runtime.sendMessage({ type: 'DB_GET', keys }, (resp) => {
+    cb((resp && resp.success && resp.data) || {});
+  });
+}
+
+function dbSet(entries, cb) {
+  chrome.runtime.sendMessage({ type: 'DB_SET', entries }, () => {
+    if (cb) cb();
+  });
+}
+
 let currentVideoInfo = null;
 let clearConfirmTimer = null;
 let clearAllConfirmTimer = null;
@@ -104,7 +116,7 @@ function loadBookmarksForVideo(videoId) {
     renderBookmarks([]);
     return;
   }
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const list = (res.bookmarks && res.bookmarks[videoId]) || [];
     renderBookmarks(list);
   });
@@ -207,7 +219,7 @@ function saveBookmark(e) {
   const time = currentVideoInfo.currentTime ?? 0;
   const label = labelInput.value.trim();
 
-  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+  dbGet(['bookmarks', 'videoMeta'], (res) => {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
     const arr = all[id] || [];
@@ -219,7 +231,7 @@ function saveBookmark(e) {
       url: currentVideoInfo.url || `https://www.youtube.com/watch?v=${id}`,
     };
 
-    chrome.storage.local.set({ bookmarks: all, videoMeta: meta }, () => {
+    dbSet({ bookmarks: all, videoMeta: meta }, () => {
       labelInput.value = '';
       loadBookmarksForVideo(id);
     });
@@ -229,14 +241,14 @@ function saveBookmark(e) {
 function updateBookmarkLabel(createdAt, time, newLabel) {
   if (!currentVideoInfo || !currentVideoInfo.videoId) return;
   const id = currentVideoInfo.videoId;
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const all = res.bookmarks || {};
     const arr = all[id] || [];
     const target = arr.find((b) => b.createdAt === createdAt && b.time === time);
     if (target) {
       target.label = newLabel;
       all[id] = arr;
-      chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+      dbSet({ bookmarks: all }, () => loadBookmarksForVideo(id));
     } else {
       loadBookmarksForVideo(id);
     }
@@ -246,7 +258,7 @@ function updateBookmarkLabel(createdAt, time, newLabel) {
 function deleteBookmark(createdAt, time) {
   if (!currentVideoInfo || !currentVideoInfo.videoId) return;
   const id = currentVideoInfo.videoId;
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const all = res.bookmarks || {};
     const arr = (all[id] || []).filter((b) => !(b.createdAt === createdAt && b.time === time));
     if (arr.length === 0) {
@@ -254,7 +266,7 @@ function deleteBookmark(createdAt, time) {
     } else {
       all[id] = arr;
     }
-    chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+    dbSet({ bookmarks: all }, () => loadBookmarksForVideo(id));
   });
 }
 
@@ -276,16 +288,16 @@ function handleClearCurrent() {
   clearBtn.textContent = 'Clear';
 
   const id = currentVideoInfo.videoId;
-  chrome.storage.local.get(['bookmarks'], (res) => {
+  dbGet(['bookmarks'], (res) => {
     const all = res.bookmarks || {};
     delete all[id];
-    chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+    dbSet({ bookmarks: all }, () => loadBookmarksForVideo(id));
   });
 }
 
 function copyChapters() {
   if (!currentVideoInfo || !currentVideoInfo.videoId) return;
-  chrome.storage.local.get(['bookmarks'], async (res) => {
+  dbGet(['bookmarks'], async (res) => {
     const arr = (res.bookmarks && res.bookmarks[currentVideoInfo.videoId]) || [];
     if (!arr.length) return;
     const text = [...arr]
@@ -321,7 +333,7 @@ function jumpToTime(time) {
 
 function loadAllVideos() {
   const query = (searchVideosInput.value || '').trim().toLowerCase();
-  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+  dbGet(['bookmarks', 'videoMeta'], (res) => {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
     const allEntries = Object.entries(all).filter(([, list]) => Array.isArray(list) && list.length > 0);
@@ -389,7 +401,7 @@ function handleClearAllVideos() {
   clearAllVideosBtn.classList.remove('confirming');
   clearAllVideosBtn.textContent = 'Clear All';
 
-  chrome.storage.local.set({ bookmarks: {}, videoMeta: {} }, () => {
+  dbSet({ bookmarks: {}, videoMeta: {} }, () => {
     loadAllVideos();
     if (currentVideoInfo && currentVideoInfo.videoId) {
       loadBookmarksForVideo(currentVideoInfo.videoId);
@@ -398,7 +410,7 @@ function handleClearAllVideos() {
 }
 
 function exportAllBookmarks() {
-  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+  dbGet(['bookmarks', 'videoMeta'], (res) => {
     const payload = {
       exportedAt: new Date().toISOString(),
       bookmarks: res.bookmarks || {},
