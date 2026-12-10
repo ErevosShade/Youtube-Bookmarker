@@ -1,33 +1,91 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="color-scheme" content="light dark">
-  <title>YouTube Bookmarker</title>
+  <meta name="color-scheme" content="dark" />
+  <title>ClipMark</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="popup-container">
-    <h1>YouTube Bookmarker</h1>
-
-    <div id="video-info">
-      <div id="title">Not on a YouTube watch page</div>
-      <div id="time">—</div>
-
-      <div style="margin-top: 8px;">
-        <button id="refresh">Refresh</button>
-        <button id="save" disabled>Save timestamp</button>
+  <div id="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 4.5C5 3.67 5.67 3 6.5 3h11C18.33 3 19 3.67 19 4.5v16.2a.5.5 0 0 1-.79.41L12 16.65l-6.21 4.46A.5.5 0 0 1 5 20.7V4.5Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">ClipMark</span>
       </div>
-    </div>
 
-    <h2>Bookmarks</h2>
-    <ul id="bookmarks-list"></ul>
+      <nav class="tabs" role="tablist" aria-label="View">
+        <button id="tab-current" class="tab-btn active" role="tab" aria-selected="true">This Video</button>
+        <button id="tab-all" class="tab-btn" role="tab" aria-selected="false">All Videos</button>
+      </nav>
+    </header>
 
-    <div class="footer">
-      <button id="clear-all">Clear all</button>
-    </div>
+    <main id="view-current" class="view">
+      <section id="video-card" class="card">
+        <div class="video-meta">
+          <div id="video-title" class="video-title">Detecting YouTube video…</div>
+          <div class="time-row">
+            <span id="live-dot" class="live-dot" aria-hidden="true"></span>
+            <span id="current-time" class="time-pill">--:--</span>
+            <button id="refresh-btn" class="icon-btn" title="Refresh video info" aria-label="Refresh video info">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <form id="save-form" class="save-form">
+          <input
+            id="label-input"
+            type="text"
+            class="label-input"
+            placeholder="Add a note… (optional)"
+            maxlength="80"
+            autocomplete="off"
+            disabled
+          />
+          <button id="save-btn" type="submit" class="primary-btn" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Mark</span>
+          </button>
+        </form>
+      </section>
+
+      <section class="list-section">
+        <div class="section-header">
+          <span class="section-title">
+            Bookmarks <span id="bookmark-count" class="count-badge">0</span>
+          </span>
+          <div class="section-actions">
+            <button id="copy-btn" class="ghost-btn" title="Copy timestamps as chapters" disabled>Copy</button>
+            <button id="clear-btn" class="ghost-btn danger" disabled>Clear</button>
+          </div>
+        </div>
+
+        <ul id="bookmarks-list" class="bookmarks-list" aria-live="polite"></ul>
+      </section>
+    </main>
+
+    <main id="view-all" class="view hidden">
+      <div class="section-header">
+        <span class="section-title">
+          Saved Videos <span id="video-count" class="count-badge">0</span>
+        </span>
+        <button id="clear-all-videos-btn" class="ghost-btn danger" disabled>Clear All</button>
+      </div>
+      <ul id="videos-list" class="bookmarks-list" aria-live="polite"></ul>
+    </main>
   </div>
 
   <script src="popup.js"></script>
 </body>
-
+</html>

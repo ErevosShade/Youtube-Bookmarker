@@ -1,41 +1,403 @@
-const titleEl=document.getElementById('title');const timeEl=document.getElementById('time');
-const saveBtn=document.getElementById('save');const refreshBtn=document.getElementById('refresh');
-const bookmarksList=document.getElementById('bookmarks-list');const clearAllBtn=document.getElementById('clear-all');
-let currentVideoInfo=null;
-function formatTime(s){if(s==null)return'—';s=Number(s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
-if(h>0)return`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;return`${m}:${String(sec).padStart(2,'0')}`;}
-function renderVideoInfo(info){if(!info||!info.videoId){titleEl.textContent='Not on a YouTube watch page';
-timeEl.textContent='—';saveBtn.disabled=true;currentVideoInfo=null;return;}
-titleEl.textContent=info.title||'Untitled';timeEl.textContent=`Current: ${formatTime(info.currentTime)}`;
-saveBtn.disabled=false;currentVideoInfo=info;}
-async function requestVideoInfo(){try{const[tab]=await chrome.tabs.query({active:true,currentWindow:true});
-if(!tab){renderVideoInfo(null);return;}chrome.tabs.sendMessage(tab.id,{type:'GET_VIDEO_INFO'},resp=>{
-if(chrome.runtime.lastError){renderVideoInfo(null);return;}if(resp&&resp.success){
-renderVideoInfo(resp.data);loadBookmarksForVideo(resp.data.videoId);}else renderVideoInfo(null);});}
-catch(e){renderVideoInfo(null);}}
-function loadBookmarksForVideo(id){if(!id){bookmarksList.innerHTML='';return;}
-chrome.storage.local.get(['bookmarks'],res=>{renderBookmarks((res.bookmarks&&res.bookmarks[id])||[]);});}
-function renderBookmarks(arr){bookmarksList.innerHTML='';if(!arr.length){bookmarksList.innerHTML='<li>No bookmarks</li>';return;}
-arr.forEach((bm,i)=>{const li=document.createElement('li');li.className='bookmark-item';
-li.innerHTML=`<span>${formatTime(bm.time)} — ${bm.label||''}</span>`;
-const div=document.createElement('div');const j=document.createElement('button');j.textContent='Jump';
-j.onclick=()=>jumpToTime(bm.time);const d=document.createElement('button');d.textContent='Delete';
-d.onclick=()=>deleteBookmark(i);div.appendChild(j);div.appendChild(d);li.appendChild(div);
-bookmarksList.appendChild(li);});}
-function saveBookmark(){if(!currentVideoInfo||!currentVideoInfo.videoId)return;
-const id=currentVideoInfo.videoId;const t=currentVideoInfo.currentTime||0;
-const label=prompt('Optional label for bookmark',formatTime(t));chrome.storage.local.get(['bookmarks'],res=>{
-const all=res.bookmarks||{};const arr=all[id]||[];arr.push({time:t,label,createdAt:Date.now()});
-all[id]=arr;chrome.storage.local.set({bookmarks:all},()=>loadBookmarksForVideo(id));});}
-function deleteBookmark(i){if(!currentVideoInfo)return;const id=currentVideoInfo.videoId;
-chrome.storage.local.get(['bookmarks'],res=>{const all=res.bookmarks||{};const arr=all[id]||[];
-arr.splice(i,1);all[id]=arr;chrome.storage.local.set({bookmarks:all},()=>loadBookmarksForVideo(id));});}
-function clearAll(){if(!currentVideoInfo||!currentVideoInfo.videoId){
-if(!confirm('Clear ALL bookmarks?'))return;chrome.storage.local.set({bookmarks:{}},()=>renderBookmarks([]));return;}
-const id=currentVideoInfo.videoId;if(!confirm('Clear this video bookmarks?'))return;
-chrome.storage.local.get(['bookmarks'],res=>{const all=res.bookmarks||{};all[id]=[];
-chrome.storage.local.set({bookmarks:all},()=>loadBookmarksForVideo(id));});}
-function jumpToTime(t){chrome.tabs.query({active:true,currentWindow:true},tabs=>{
-const tab=tabs[0];chrome.tabs.sendMessage(tab.id,{type:'JUMP_TO_TIME',time:t},resp=>{
-if(chrome.runtime.lastError)alert('Cannot contact page');});});}
-saveBtn.onclick=saveBookmark;refreshBtn.onclick=requestVideoInfo;clearAllBtn.onclick=clearAll;requestVideoInfo();
+const tabCurrent = document.getElementById('tab-current');
+const tabAll = document.getElementById('tab-all');
+const viewCurrent = document.getElementById('view-current');
+const viewAll = document.getElementById('view-all');
+
+const videoTitleEl = document.getElementById('video-title');
+const liveDotEl = document.getElementById('live-dot');
+const currentTimeEl = document.getElementById('current-time');
+const refreshBtn = document.getElementById('refresh-btn');
+const saveForm = document.getElementById('save-form');
+const labelInput = document.getElementById('label-input');
+const saveBtn = document.getElementById('save-btn');
+
+const bookmarkCountEl = document.getElementById('bookmark-count');
+const copyBtn = document.getElementById('copy-btn');
+const clearBtn = document.getElementById('clear-btn');
+const bookmarksList = document.getElementById('bookmarks-list');
+
+const videoCountEl = document.getElementById('video-count');
+const clearAllVideosBtn = document.getElementById('clear-all-videos-btn');
+const videosList = document.getElementById('videos-list');
+
+let currentVideoInfo = null;
+let clearConfirmTimer = null;
+let clearAllConfirmTimer = null;
+
+function formatTime(seconds) {
+  if (seconds == null || Number.isNaN(Number(seconds))) return '--:--';
+  const s = Math.max(0, Math.floor(Number(seconds)));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  }
+  return `${m}:${String(sec).padStart(2, '0')}`;
+}
+
+function setTab(tab) {
+  const isCurrent = tab === 'current';
+  tabCurrent.classList.toggle('active', isCurrent);
+  tabCurrent.setAttribute('aria-selected', String(isCurrent));
+  tabAll.classList.toggle('active', !isCurrent);
+  tabAll.setAttribute('aria-selected', String(!isCurrent));
+  viewCurrent.classList.toggle('hidden', !isCurrent);
+  viewAll.classList.toggle('hidden', isCurrent);
+
+  if (!isCurrent) {
+    loadAllVideos();
+  }
+}
+
+function renderVideoInfo(info) {
+  if (!info || !info.videoId) {
+    currentVideoInfo = null;
+    videoTitleEl.textContent = 'Not on a YouTube watch page';
+    videoTitleEl.classList.add('inactive');
+    videoTitleEl.removeAttribute('title');
+    liveDotEl.classList.remove('active');
+    currentTimeEl.textContent = '--:--';
+    labelInput.disabled = true;
+    saveBtn.disabled = true;
+    renderBookmarks([]);
+    return;
+  }
+
+  currentVideoInfo = info;
+  const title = info.title || 'Untitled Video';
+  videoTitleEl.textContent = title;
+  videoTitleEl.title = title;
+  videoTitleEl.classList.remove('inactive');
+  liveDotEl.classList.add('active');
+  currentTimeEl.textContent = formatTime(info.currentTime);
+  labelInput.disabled = false;
+  saveBtn.disabled = false;
+}
+
+async function requestVideoInfo(loadList = true) {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id) {
+      renderVideoInfo(null);
+      return;
+    }
+    chrome.tabs.sendMessage(tab.id, { type: 'GET_VIDEO_INFO' }, (resp) => {
+      if (chrome.runtime.lastError || !resp || !resp.success) {
+        renderVideoInfo(null);
+        return;
+      }
+      renderVideoInfo(resp.data);
+      if (loadList && resp.data.videoId) {
+        loadBookmarksForVideo(resp.data.videoId);
+      }
+    });
+  } catch {
+    renderVideoInfo(null);
+  }
+}
+
+function loadBookmarksForVideo(videoId) {
+  if (!videoId) {
+    renderBookmarks([]);
+    return;
+  }
+  chrome.storage.local.get(['bookmarks'], (res) => {
+    const list = (res.bookmarks && res.bookmarks[videoId]) || [];
+    renderBookmarks(list);
+  });
+}
+
+function renderBookmarks(arr) {
+  bookmarksList.innerHTML = '';
+  bookmarkCountEl.textContent = String(arr.length);
+  copyBtn.disabled = arr.length === 0;
+  clearBtn.disabled = arr.length === 0;
+
+  if (!arr.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty-state';
+    empty.innerHTML = currentVideoInfo
+      ? '<strong>No timestamps yet</strong>Press Enter or click Mark above to save one.'
+      : '<strong>Open any YouTube video</strong>Your timestamps for that video will appear here.';
+    bookmarksList.appendChild(empty);
+    return;
+  }
+
+  const sorted = [...arr].sort((a, b) => a.time - b.time);
+
+  sorted.forEach((bm) => {
+    const li = document.createElement('li');
+    li.className = 'bookmark-item';
+
+    const jumpBtn = document.createElement('button');
+    jumpBtn.type = 'button';
+    jumpBtn.className = 'time-jump-btn';
+    jumpBtn.textContent = formatTime(bm.time);
+    jumpBtn.title = `Jump to ${formatTime(bm.time)}`;
+    jumpBtn.addEventListener('click', () => jumpToTime(bm.time));
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = `bookmark-label${bm.label ? '' : ' empty'}`;
+    labelSpan.textContent = bm.label || 'No note';
+    labelSpan.title = bm.label || 'Double-click to add note';
+
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'item-action-btn';
+    editBtn.title = 'Edit note';
+    editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'item-action-btn delete';
+    delBtn.title = 'Delete';
+    delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+    const startEdit = () => {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'bookmark-edit-input';
+      input.value = bm.label || '';
+      input.maxLength = 80;
+
+      const commit = () => {
+        updateBookmarkLabel(bm.createdAt, bm.time, input.value.trim());
+      };
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commit();
+        } else if (e.key === 'Escape') {
+          loadBookmarksForVideo(currentVideoInfo.videoId);
+        }
+      });
+      input.addEventListener('blur', commit);
+
+      li.replaceChild(input, labelSpan);
+      input.focus();
+      input.select();
+    };
+
+    editBtn.addEventListener('click', startEdit);
+    labelSpan.addEventListener('dblclick', startEdit);
+    delBtn.addEventListener('click', () => deleteBookmark(bm.createdAt, bm.time));
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    li.appendChild(jumpBtn);
+    li.appendChild(labelSpan);
+    li.appendChild(actions);
+    bookmarksList.appendChild(li);
+  });
+}
+
+function saveBookmark(e) {
+  e.preventDefault();
+  if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+
+  const id = currentVideoInfo.videoId;
+  const time = currentVideoInfo.currentTime ?? 0;
+  const label = labelInput.value.trim();
+
+  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+    const all = res.bookmarks || {};
+    const meta = res.videoMeta || {};
+    const arr = all[id] || [];
+
+    arr.push({ time, label, createdAt: Date.now() });
+    all[id] = arr;
+    meta[id] = {
+      title: currentVideoInfo.title || 'Untitled Video',
+      url: currentVideoInfo.url || `https://www.youtube.com/watch?v=${id}`,
+    };
+
+    chrome.storage.local.set({ bookmarks: all, videoMeta: meta }, () => {
+      labelInput.value = '';
+      loadBookmarksForVideo(id);
+    });
+  });
+}
+
+function updateBookmarkLabel(createdAt, time, newLabel) {
+  if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+  const id = currentVideoInfo.videoId;
+  chrome.storage.local.get(['bookmarks'], (res) => {
+    const all = res.bookmarks || {};
+    const arr = all[id] || [];
+    const target = arr.find((b) => b.createdAt === createdAt && b.time === time);
+    if (target) {
+      target.label = newLabel;
+      all[id] = arr;
+      chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+    } else {
+      loadBookmarksForVideo(id);
+    }
+  });
+}
+
+function deleteBookmark(createdAt, time) {
+  if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+  const id = currentVideoInfo.videoId;
+  chrome.storage.local.get(['bookmarks'], (res) => {
+    const all = res.bookmarks || {};
+    const arr = (all[id] || []).filter((b) => !(b.createdAt === createdAt && b.time === time));
+    if (arr.length === 0) {
+      delete all[id];
+    } else {
+      all[id] = arr;
+    }
+    chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+  });
+}
+
+function handleClearCurrent() {
+  if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+  if (!clearBtn.classList.contains('confirming')) {
+    clearBtn.classList.add('confirming');
+    clearBtn.textContent = 'Confirm?';
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = setTimeout(() => {
+      clearBtn.classList.remove('confirming');
+      clearBtn.textContent = 'Clear';
+    }, 2500);
+    return;
+  }
+
+  clearTimeout(clearConfirmTimer);
+  clearBtn.classList.remove('confirming');
+  clearBtn.textContent = 'Clear';
+
+  const id = currentVideoInfo.videoId;
+  chrome.storage.local.get(['bookmarks'], (res) => {
+    const all = res.bookmarks || {};
+    delete all[id];
+    chrome.storage.local.set({ bookmarks: all }, () => loadBookmarksForVideo(id));
+  });
+}
+
+function copyChapters() {
+  if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+  chrome.storage.local.get(['bookmarks'], async (res) => {
+    const arr = (res.bookmarks && res.bookmarks[currentVideoInfo.videoId]) || [];
+    if (!arr.length) return;
+    const text = [...arr]
+      .sort((a, b) => a.time - b.time)
+      .map((b) => `${formatTime(b.time)}${b.label ? ` ${b.label}` : ''}`)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.classList.add('copied');
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = 'Copy';
+      }, 1500);
+    } catch {
+      // Clipboard unavailable
+    }
+  });
+}
+
+function jumpToTime(time) {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tab = tabs[0];
+    if (!tab || !tab.id) return;
+    chrome.tabs.sendMessage(tab.id, { type: 'JUMP_TO_TIME', time }, () => {
+      if (chrome.runtime.lastError) {
+        // Ignore if tab navigated away
+      }
+    });
+  });
+}
+
+function loadAllVideos() {
+  chrome.storage.local.get(['bookmarks', 'videoMeta'], (res) => {
+    const all = res.bookmarks || {};
+    const meta = res.videoMeta || {};
+    const entries = Object.entries(all).filter(([, list]) => Array.isArray(list) && list.length > 0);
+
+    videoCountEl.textContent = String(entries.length);
+    clearAllVideosBtn.disabled = entries.length === 0;
+    videosList.innerHTML = '';
+
+    if (!entries.length) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.innerHTML = '<strong>No saved videos</strong>Bookmarks you create on YouTube will be listed here.';
+      videosList.appendChild(empty);
+      return;
+    }
+
+    entries.forEach(([videoId, list]) => {
+      const li = document.createElement('li');
+      li.className = 'video-list-item';
+
+      const info = meta[videoId] || {};
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'video-list-title';
+      titleSpan.textContent = info.title || `YouTube Video (${videoId})`;
+      titleSpan.title = titleSpan.textContent;
+
+      const countSpan = document.createElement('span');
+      countSpan.className = 'video-list-count';
+      countSpan.textContent = `${list.length}`;
+
+      li.addEventListener('click', () => {
+        const url = info.url || `https://www.youtube.com/watch?v=${videoId}`;
+        chrome.tabs.create({ url });
+      });
+
+      li.appendChild(titleSpan);
+      li.appendChild(countSpan);
+      videosList.appendChild(li);
+    });
+  });
+}
+
+function handleClearAllVideos() {
+  if (!clearAllVideosBtn.classList.contains('confirming')) {
+    clearAllVideosBtn.classList.add('confirming');
+    clearAllVideosBtn.textContent = 'Confirm?';
+    clearTimeout(clearAllConfirmTimer);
+    clearAllConfirmTimer = setTimeout(() => {
+      clearAllVideosBtn.classList.remove('confirming');
+      clearAllVideosBtn.textContent = 'Clear All';
+    }, 2500);
+    return;
+  }
+
+  clearTimeout(clearAllConfirmTimer);
+  clearAllVideosBtn.classList.remove('confirming');
+  clearAllVideosBtn.textContent = 'Clear All';
+
+  chrome.storage.local.set({ bookmarks: {}, videoMeta: {} }, () => {
+    loadAllVideos();
+    if (currentVideoInfo && currentVideoInfo.videoId) {
+      loadBookmarksForVideo(currentVideoInfo.videoId);
+    }
+  });
+}
+
+tabCurrent.addEventListener('click', () => setTab('current'));
+tabAll.addEventListener('click', () => setTab('all'));
+refreshBtn.addEventListener('click', () => requestVideoInfo(true));
+saveForm.addEventListener('submit', saveBookmark);
+copyBtn.addEventListener('click', copyChapters);
+clearBtn.addEventListener('click', handleClearCurrent);
+clearAllVideosBtn.addEventListener('click', handleClearAllVideos);
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg && msg.type === 'VIDEO_CHANGED') {
+    requestVideoInfo(true);
+  }
+});
+
+requestVideoInfo(true);
+setInterval(() => requestVideoInfo(false), 1000);
