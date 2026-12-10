@@ -199,11 +199,15 @@
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
+  width: auto !important;
+  min-width: max-content !important;
   height: 28px !important;
-  padding: 0 9px !important;
+  padding: 0 11px !important;
   margin-left: 8px;
   border-radius: 999px;
+  overflow: visible !important;
+  white-space: nowrap !important;
   background: rgba(255, 59, 59, 0.22) !important;
   color: #fff !important;
   border: 1px solid rgba(255, 59, 59, 0.55) !important;
