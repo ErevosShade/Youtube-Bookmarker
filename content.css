@@ -193,3 +193,102 @@
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
 }
+
+/* Time-Display Adjacent + Button (.ytp-time-display) */
+.clipmark-timebar-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 24px !important;
+  height: 24px !important;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: rgba(255, 59, 59, 0.18);
+  color: #ff4d4d;
+  border: 1px solid rgba(255, 59, 59, 0.45);
+  cursor: pointer;
+  vertical-align: middle;
+  align-self: center;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.clipmark-timebar-btn:hover {
+  background: #ff3b3b;
+  color: #fff;
+  border-color: #ff3b3b;
+}
+
+.clipmark-timebar-btn:active {
+  transform: scale(0.92);
+}
+
+/* Inline Note Popover */
+.clipmark-note-popover {
+  position: absolute;
+  bottom: 58px;
+  left: 16px;
+  z-index: 65;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 15, 18, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid #2e2e38;
+  border-radius: 10px;
+  padding: 6px 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.clipmark-note-popover.open {
+  display: flex;
+}
+
+.clipmark-note-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ff4d4d;
+  background: rgba(255, 59, 59, 0.14);
+  padding: 3px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.clipmark-note-input {
+  width: 190px;
+  background: #0f0f12;
+  border: 1px solid #2e2e38;
+  border-radius: 6px;
+  color: #f4f4f6;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 5px 8px;
+  outline: none;
+}
+
+.clipmark-note-input::placeholder {
+  color: #8c8c9e;
+}
+
+.clipmark-note-input:focus {
+  border-color: #ff3b3b;
+}
+
+.clipmark-note-save {
+  background: #ff3b3b;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clipmark-note-save:hover {
+  background: #ff5252;
+}

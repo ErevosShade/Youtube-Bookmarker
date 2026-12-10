@@ -45,7 +45,7 @@ function showToast(text) {
   toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 1800);
 }
 
-function quickBookmarkAt(timeSeconds) {
+function quickBookmarkAt(timeSeconds, customLabel = '') {
   const info = getVideoInfo();
   if (!info.videoId) return;
 
@@ -54,7 +54,7 @@ function quickBookmarkAt(timeSeconds) {
     const all = res.bookmarks || {};
     const meta = res.videoMeta || {};
     const arr = all[info.videoId] || [];
-    arr.push({ time, label: '', createdAt: Date.now() });
+    arr.push({ time, label: customLabel, createdAt: Date.now() });
     all[info.videoId] = arr;
     meta[info.videoId] = {
       title: info.title || 'Untitled Video',
@@ -241,8 +241,92 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+function injectTimebarPlusButton() {
+  const leftControls = document.querySelector('.ytp-left-controls');
+  const timeDisplay = leftControls && leftControls.querySelector('.ytp-time-display');
+  const player = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
+  if (!leftControls || !timeDisplay || !player || leftControls.querySelector('.clipmark-timebar-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ytp-button clipmark-timebar-btn';
+  btn.title = 'ClipMark: Add timestamp with note';
+  btn.setAttribute('aria-label', 'ClipMark: Add timestamp with note');
+  btn.innerHTML = `
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  `;
+
+  let popover = player.querySelector('.clipmark-note-popover');
+  if (!popover) {
+    popover = document.createElement('div');
+    popover.className = 'clipmark-note-popover';
+    popover.innerHTML = `
+      <span class="clipmark-note-time">0:00</span>
+      <input type="text" class="clipmark-note-input" placeholder="Add note… (Enter)" maxlength="80" autocomplete="off" />
+      <button type="button" class="clipmark-note-save">Save</button>
+    `;
+    player.appendChild(popover);
+  }
+
+  const timeBadge = popover.querySelector('.clipmark-note-time');
+  const noteInput = popover.querySelector('.clipmark-note-input');
+  const saveBtn = popover.querySelector('.clipmark-note-save');
+  let capturedTime = 0;
+
+  const closePopover = () => popover.classList.remove('open');
+  const commitPopover = () => {
+    quickBookmarkAt(capturedTime, noteInput.value.trim());
+    noteInput.value = '';
+    closePopover();
+  };
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (popover.classList.contains('open')) {
+      closePopover();
+      return;
+    }
+    const video = findVideoElement();
+    capturedTime = video && !Number.isNaN(video.currentTime) ? Math.floor(video.currentTime) : 0;
+    timeBadge.textContent = formatTime(capturedTime);
+    noteInput.value = '';
+    popover.classList.add('open');
+    setTimeout(() => noteInput.focus(), 10);
+  });
+
+  saveBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    commitPopover();
+  });
+
+  noteInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitPopover();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closePopover();
+    }
+  });
+
+  popover.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => {
+    if (popover.classList.contains('open') && !popover.contains(e.target) && e.target !== btn) {
+      closePopover();
+    }
+  });
+
+  timeDisplay.insertAdjacentElement('afterend', btn);
+}
+
 function syncPlayerUI() {
   injectPlayerButton();
+  injectTimebarPlusButton();
   setupTimelineHoverPin();
   injectSideFab();
   renderTimelineMarkers();
