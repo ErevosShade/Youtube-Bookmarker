@@ -109,6 +109,7 @@ function renderTimelineMarkers() {
       const marker = document.createElement('div');
       marker.className = 'clipmark-marker';
       marker.style.left = `${pct}%`;
+      if (bm.color) marker.style.background = bm.color;
 
       const tooltip = document.createElement('div');
       tooltip.className = 'clipmark-marker-tooltip';

@@ -40,6 +40,7 @@ function dbSet(entries, cb) {
 }
 
 let currentVideoInfo = null;
+let selectedColor = '#ff3b3b';
 let clearConfirmTimer = null;
 let clearAllConfirmTimer = null;
 
@@ -154,6 +155,10 @@ function renderBookmarks(arr) {
     jumpBtn.className = 'time-jump-btn';
     jumpBtn.textContent = formatTime(bm.time);
     jumpBtn.title = `Jump to ${formatTime(bm.time)}`;
+    if (bm.color) {
+      jumpBtn.style.color = bm.color;
+      jumpBtn.style.background = `${bm.color}22`;
+    }
     jumpBtn.addEventListener('click', () => jumpToTime(bm.time));
 
     const labelSpan = document.createElement('span');
@@ -163,6 +168,23 @@ function renderBookmarks(arr) {
 
     const actions = document.createElement('div');
     actions.className = 'item-actions';
+
+    const linkBtn = document.createElement('button');
+    linkBtn.type = 'button';
+    linkBtn.className = 'item-action-btn';
+    linkBtn.title = 'Copy timestamp link';
+    linkBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+    linkBtn.addEventListener('click', async () => {
+      if (!currentVideoInfo || !currentVideoInfo.videoId) return;
+      const shareUrl = `https://youtu.be/${currentVideoInfo.videoId}?t=${bm.time}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        linkBtn.style.color = 'var(--success)';
+        setTimeout(() => { linkBtn.style.color = ''; }, 1200);
+      } catch {
+        // Ignore
+      }
+    });
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
@@ -206,6 +228,7 @@ function renderBookmarks(arr) {
     labelSpan.addEventListener('dblclick', startEdit);
     delBtn.addEventListener('click', () => deleteBookmark(bm.createdAt, bm.time));
 
+    actions.appendChild(linkBtn);
     actions.appendChild(editBtn);
     actions.appendChild(delBtn);
 
@@ -229,7 +252,7 @@ function saveBookmark(e) {
     const meta = res.videoMeta || {};
     const arr = all[id] || [];
 
-    arr.push({ time, label, createdAt: Date.now() });
+    arr.push({ time, label, color: selectedColor, createdAt: Date.now() });
     all[id] = arr;
     meta[id] = {
       title: currentVideoInfo.title || 'Untitled Video',
@@ -471,6 +494,14 @@ function handleImportFile(e) {
   };
   reader.readAsText(file);
 }
+
+document.querySelectorAll('.color-dot').forEach((dot) => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach((d) => d.classList.remove('active'));
+    dot.classList.add('active');
+    selectedColor = dot.dataset.color || '#ff3b3b';
+  });
+});
 
 themeToggleBtn.addEventListener('click', toggleTheme);
 importBtn.addEventListener('click', () => importFileInput.click());
