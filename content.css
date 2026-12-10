@@ -9,8 +9,8 @@
 
 .clipmark-marker {
   position: absolute;
-  top: 0;
-  transform: translate(-50%, -120%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -23,7 +23,7 @@
 }
 
 .clipmark-marker:hover {
-  transform: translate(-50%, -120%) scale(1.35);
+  transform: translate(-50%, -50%) scale(1.4);
   background: #ff5252;
   z-index: 46;
 }
@@ -120,7 +120,7 @@
 /* Hover-to-Mark Floating + Pin on Timeline */
 .clipmark-hover-pin {
   position: absolute;
-  top: -18px;
+  top: -28px;
   transform: translateX(-50%);
   display: none;
   align-items: center;
@@ -199,18 +199,23 @@
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 24px !important;
-  height: 24px !important;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: rgba(255, 59, 59, 0.18);
-  color: #ff4d4d;
-  border: 1px solid rgba(255, 59, 59, 0.45);
+  gap: 4px;
+  height: 28px !important;
+  padding: 0 9px !important;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: rgba(255, 59, 59, 0.22) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 59, 59, 0.55) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   vertical-align: middle;
   align-self: center;
-  padding: 0;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  flex-shrink: 0;
+  z-index: 40;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .clipmark-timebar-btn:hover {
