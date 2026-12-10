@@ -18,10 +18,20 @@
         <span class="brand-name">ClipMark</span>
       </div>
 
-      <nav class="tabs" role="tablist" aria-label="View">
-        <button id="tab-current" class="tab-btn active" role="tab" aria-selected="true">This Video</button>
-        <button id="tab-all" class="tab-btn" role="tab" aria-selected="false">All Videos</button>
-      </nav>
+      <div class="header-right">
+        <button id="theme-toggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light/dark mode">
+          <svg id="theme-icon-sun" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <nav class="tabs" role="tablist" aria-label="View">
+          <button id="tab-current" class="tab-btn active" role="tab" aria-selected="true">This Video</button>
+          <button id="tab-all" class="tab-btn" role="tab" aria-selected="false">All Videos</button>
+        </nav>
+      </div>
     </header>
 
     <main id="view-current" class="view">
@@ -88,6 +98,8 @@
           Saved Videos <span id="video-count" class="count-badge">0</span>
         </span>
         <div class="section-actions">
+          <button id="import-btn" class="ghost-btn" title="Import bookmarks from JSON">Import</button>
+          <input id="import-file" type="file" accept="application/json" class="hidden" />
           <button id="export-btn" class="ghost-btn" title="Export all bookmarks as JSON" disabled>Export</button>
           <button id="clear-all-videos-btn" class="ghost-btn danger" disabled>Clear All</button>
         </div>

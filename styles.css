@@ -21,6 +21,29 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6f9;
+  --surface: #ffffff;
+  --surface-hover: #eeeef4;
+  --border: #e2e2ec;
+  --border-strong: #c8c8d8;
+  --fg: #111116;
+  --fg-secondary: #4e4e5c;
+  --fg-muted: #646474;
+  --accent: #e52d27;
+  --accent-hover: #cc221d;
+  --accent-soft: rgba(229, 45, 39, 0.1);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

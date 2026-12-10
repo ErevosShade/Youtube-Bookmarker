@@ -18,6 +18,11 @@ const bookmarksList = document.getElementById('bookmarks-list');
 
 const videoCountEl = document.getElementById('video-count');
 const searchVideosInput = document.getElementById('search-videos');
+const themeToggleBtn = document.getElementById('theme-toggle');
+const themeIconSun = document.getElementById('theme-icon-sun');
+const themeIconMoon = document.getElementById('theme-icon-moon');
+const importBtn = document.getElementById('import-btn');
+const importFileInput = document.getElementById('import-file');
 const exportBtn = document.getElementById('export-btn');
 const clearAllVideosBtn = document.getElementById('clear-all-videos-btn');
 const videosList = document.getElementById('videos-list');
@@ -426,6 +431,51 @@ function exportAllBookmarks() {
   });
 }
 
+function applyTheme(theme) {
+  const isLight = theme === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  themeIconSun.classList.toggle('hidden', !isLight);
+  themeIconMoon.classList.toggle('hidden', isLight);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const next = current === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  dbSet({ theme: next });
+}
+
+function handleImportFile(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || '{}'));
+      if (!parsed || typeof parsed.bookmarks !== 'object') return;
+      dbGet(['bookmarks', 'videoMeta'], (res) => {
+        const mergedBookmarks = { ...(res.bookmarks || {}), ...parsed.bookmarks };
+        const mergedMeta = { ...(res.videoMeta || {}), ...(parsed.videoMeta || {}) };
+        dbSet({ bookmarks: mergedBookmarks, videoMeta: mergedMeta }, () => {
+          loadAllVideos();
+          if (currentVideoInfo && currentVideoInfo.videoId) {
+            loadBookmarksForVideo(currentVideoInfo.videoId);
+          }
+        });
+      });
+    } catch {
+      // Invalid JSON; ignore
+    } finally {
+      importFileInput.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+themeToggleBtn.addEventListener('click', toggleTheme);
+importBtn.addEventListener('click', () => importFileInput.click());
+importFileInput.addEventListener('change', handleImportFile);
+
 tabCurrent.addEventListener('click', () => setTab('current'));
 tabAll.addEventListener('click', () => setTab('all'));
 refreshBtn.addEventListener('click', () => requestVideoInfo(true));
@@ -442,5 +492,6 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+dbGet(['theme'], (res) => applyTheme(res.theme || 'dark'));
 requestVideoInfo(true);
 setInterval(() => requestVideoInfo(false), 1000);
